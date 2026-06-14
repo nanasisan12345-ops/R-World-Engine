@@ -4,6 +4,10 @@
 
 Version 0.1 のブラウザMVPを追加しました。依存管理は増やさず、`index.html` から Babylon.js CDN と `src/main.js` を読み込む静的構成です。
 
+GitHub Pages:
+
+- https://nanasisan12345-ops.github.io/R-World-Engine/
+
 ## 主要ファイル
 
 - `index.html`: 画面構造、タイトル画面、HUD、ミニマップ

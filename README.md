@@ -4,6 +4,12 @@
 
 ## 起動方法
 
+GitHub Pages:
+
+- https://nanasisan12345-ops.github.io/R-World-Engine/
+
+ローカル起動:
+
 1. `run.bat` をダブルクリックします。
 2. ブラウザで `http://127.0.0.1:8088/` が開きます。
 3. タイトル画面でゲームモード、世界サイズ、難易度、視点、Seedを選んで開始します。
