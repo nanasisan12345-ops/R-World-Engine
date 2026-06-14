@@ -30,13 +30,13 @@
       chips: ["山", "森", "湖", "洞窟"],
       color: "rgba(47, 126, 82, 0.42)",
       terrain: {
-        base: [0.32, 0.47, 0.27],
-        high: [0.55, 0.58, 0.5],
-        peak: [0.88, 0.91, 0.86],
-        shore: [0.61, 0.52, 0.33],
+        base: [0.25, 0.36, 0.19],
+        high: [0.43, 0.44, 0.35],
+        peak: [0.74, 0.76, 0.71],
+        shore: [0.55, 0.48, 0.34],
       },
-      fog: [0.68, 0.86, 0.88],
-      sky: [0.54, 0.75, 0.93],
+      fog: [0.62, 0.74, 0.75],
+      sky: [0.49, 0.67, 0.82],
       propDensity: 1.0,
       amplitude: 18,
       roughness: 0.9,
@@ -289,13 +289,80 @@
     return new BABYLON.Color3(values[0], values[1], values[2]);
   }
 
+  function clamp(value, min = 0, max = 1) {
+    return Math.max(min, Math.min(max, value));
+  }
+
   function mixColor(a, b, t) {
+    const amount = clamp(t);
     return new BABYLON.Color4(
-      a[0] + (b[0] - a[0]) * t,
-      a[1] + (b[1] - a[1]) * t,
-      a[2] + (b[2] - a[2]) * t,
+      a[0] + (b[0] - a[0]) * amount,
+      a[1] + (b[1] - a[1]) * amount,
+      a[2] + (b[2] - a[2]) * amount,
       1,
     );
+  }
+
+  function createGrassBladeTexture(scene) {
+    const texture = new BABYLON.DynamicTexture("grassBladeTexture", { width: 96, height: 192 }, scene, false);
+    const ctx = texture.getContext();
+    ctx.clearRect(0, 0, 96, 192);
+    const gradient = ctx.createLinearGradient(0, 192, 0, 0);
+    gradient.addColorStop(0, "rgba(34, 82, 34, 0.96)");
+    gradient.addColorStop(0.55, "rgba(64, 128, 55, 0.9)");
+    gradient.addColorStop(1, "rgba(138, 174, 88, 0.72)");
+    ctx.fillStyle = gradient;
+    for (let i = 0; i < 7; i += 1) {
+      const baseX = 18 + i * 10 + (i % 2) * 3;
+      const tipX = baseX + (i - 3) * 3;
+      ctx.beginPath();
+      ctx.moveTo(baseX - 3, 192);
+      ctx.quadraticCurveTo(baseX - 10, 95, tipX, 8 + i * 5);
+      ctx.quadraticCurveTo(baseX + 10, 98, baseX + 3, 192);
+      ctx.closePath();
+      ctx.fill();
+    }
+    texture.hasAlpha = true;
+    texture.update();
+    return texture;
+  }
+
+  function createSoftCloudMaterial(scene) {
+    const material = new BABYLON.StandardMaterial("softCloudMaterial", scene);
+    material.diffuseColor = new BABYLON.Color3(0.92, 0.96, 0.98);
+    material.emissiveColor = new BABYLON.Color3(0.18, 0.2, 0.22);
+    material.specularColor = BABYLON.Color3.Black();
+    material.alpha = 0.54;
+    return material;
+  }
+
+  function createSkyDome(scene, mode) {
+    const texture = new BABYLON.DynamicTexture("skyGradientTexture", { width: 64, height: 512 }, scene, false);
+    const ctx = texture.getContext();
+    const sky = mode.sky.map((value) => Math.round(value * 255));
+    const gradient = ctx.createLinearGradient(0, 0, 0, 512);
+    gradient.addColorStop(0, `rgb(${Math.max(16, sky[0] - 70)}, ${Math.max(28, sky[1] - 58)}, ${Math.max(46, sky[2] - 32)})`);
+    gradient.addColorStop(0.45, `rgb(${sky[0]}, ${sky[1]}, ${sky[2]})`);
+    gradient.addColorStop(0.72, "rgb(194, 219, 229)");
+    gradient.addColorStop(1, "rgb(102, 128, 118)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 64, 512);
+    texture.update();
+
+    const dome = BABYLON.MeshBuilder.CreateSphere("skyDome", {
+      diameter: 1100,
+      segments: 32,
+      sideOrientation: BABYLON.Mesh.BACKSIDE,
+    }, scene);
+    const material = new BABYLON.StandardMaterial("skyDomeMaterial", scene);
+    material.diffuseTexture = texture;
+    material.emissiveTexture = texture;
+    material.disableLighting = true;
+    material.backFaceCulling = false;
+    dome.material = material;
+    dome.isPickable = false;
+    dome.infiniteDistance = true;
+    return dome;
   }
 
   async function createEngine() {
@@ -325,68 +392,95 @@
 
   function createMaterials(scene, mode) {
     const terrain = new BABYLON.StandardMaterial("terrainVertexMaterial", scene);
-    terrain.diffuseColor = BABYLON.Color3.White();
-    terrain.specularColor = BABYLON.Color3.Black();
+    terrain.diffuseColor = new BABYLON.Color3(0.88, 0.91, 0.82);
+    terrain.ambientColor = new BABYLON.Color3(0.22, 0.26, 0.2);
+    terrain.specularColor = new BABYLON.Color3(0.035, 0.04, 0.03);
+    terrain.specularPower = 18;
 
     const water = new BABYLON.StandardMaterial("waterMaterial", scene);
-    water.diffuseColor = new BABYLON.Color3(0.1, 0.45, 0.66);
-    water.emissiveColor = new BABYLON.Color3(0.02, 0.12, 0.18);
-    water.specularColor = new BABYLON.Color3(0.35, 0.52, 0.6);
-    water.alpha = 0.58;
+    water.diffuseColor = new BABYLON.Color3(0.06, 0.43, 0.56);
+    water.emissiveColor = new BABYLON.Color3(0.0, 0.06, 0.08);
+    water.specularColor = new BABYLON.Color3(0.65, 0.82, 0.88);
+    water.specularPower = 110;
+    water.alpha = 0.68;
+    water.backFaceCulling = false;
 
     const grass = new BABYLON.StandardMaterial("grassMaterial", scene);
-    grass.diffuseColor = new BABYLON.Color3(0.25, 0.72, 0.32);
+    const grassTexture = createGrassBladeTexture(scene);
+    grass.diffuseTexture = grassTexture;
+    grass.opacityTexture = grassTexture;
+    grass.diffuseColor = new BABYLON.Color3(0.58, 0.72, 0.42);
+    grass.emissiveColor = new BABYLON.Color3(0.015, 0.035, 0.01);
     grass.specularColor = BABYLON.Color3.Black();
+    grass.backFaceCulling = false;
 
     const bark = new BABYLON.StandardMaterial("barkMaterial", scene);
-    bark.diffuseColor = new BABYLON.Color3(0.37, 0.22, 0.12);
-    bark.specularColor = BABYLON.Color3.Black();
+    bark.diffuseColor = new BABYLON.Color3(0.29, 0.17, 0.09);
+    bark.ambientColor = new BABYLON.Color3(0.1, 0.07, 0.04);
+    bark.specularColor = new BABYLON.Color3(0.025, 0.02, 0.015);
 
     const leaves = new BABYLON.StandardMaterial("leavesMaterial", scene);
-    leaves.diffuseColor = makeColor(mode.terrain.base).scale(1.25);
-    leaves.specularColor = BABYLON.Color3.Black();
+    leaves.diffuseColor = makeColor(mode.terrain.base).scale(1.18);
+    leaves.emissiveColor = new BABYLON.Color3(0.015, 0.025, 0.01);
+    leaves.specularColor = new BABYLON.Color3(0.025, 0.035, 0.02);
+    leaves.specularPower = 14;
 
     const rock = new BABYLON.StandardMaterial("rockMaterial", scene);
-    rock.diffuseColor = new BABYLON.Color3(0.42, 0.43, 0.4);
-    rock.specularColor = new BABYLON.Color3(0.04, 0.04, 0.04);
+    rock.diffuseColor = new BABYLON.Color3(0.36, 0.37, 0.34);
+    rock.ambientColor = new BABYLON.Color3(0.15, 0.15, 0.14);
+    rock.specularColor = new BABYLON.Color3(0.08, 0.08, 0.075);
+    rock.specularPower = 22;
 
     const structure = new BABYLON.StandardMaterial("structureMaterial", scene);
-    structure.diffuseColor = new BABYLON.Color3(0.48, 0.5, 0.48);
-    structure.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+    structure.diffuseColor = new BABYLON.Color3(0.42, 0.43, 0.41);
+    structure.specularColor = new BABYLON.Color3(0.08, 0.08, 0.075);
+    structure.specularPower = 26;
 
     const accent = new BABYLON.StandardMaterial("accentMaterial", scene);
-    accent.diffuseColor = new BABYLON.Color3(0.42, 0.8, 0.95);
-    accent.emissiveColor = new BABYLON.Color3(0.06, 0.18, 0.24);
+    accent.diffuseColor = new BABYLON.Color3(0.32, 0.72, 0.9);
+    accent.emissiveColor = new BABYLON.Color3(0.035, 0.13, 0.18);
+    accent.specularColor = new BABYLON.Color3(0.22, 0.36, 0.42);
 
     return { terrain, water, grass, bark, leaves, rock, structure, accent };
   }
 
   function createSourceMeshes(scene, materials) {
     const sources = {};
-    sources.grass = BABYLON.MeshBuilder.CreatePlane("sourceGrass", { width: 0.4, height: 1 }, scene);
+    sources.grass = BABYLON.MeshBuilder.CreatePlane("sourceGrass", { width: 0.52, height: 1.15 }, scene);
     sources.grass.material = materials.grass;
-    sources.grass.billboardMode = BABYLON.Mesh.BILLBOARDMODE_Y;
     sources.grass.position.y = -1000;
 
+    sources.grassCross = BABYLON.MeshBuilder.CreatePlane("sourceGrassCross", { width: 0.48, height: 1.05 }, scene);
+    sources.grassCross.material = materials.grass;
+    sources.grassCross.rotation.y = Math.PI / 2;
+    sources.grassCross.position.y = -1000;
+
     sources.trunk = BABYLON.MeshBuilder.CreateCylinder("sourceTrunk", {
-      height: 3.4,
-      diameterTop: 0.22,
-      diameterBottom: 0.42,
-      tessellation: 6,
+      height: 5.2,
+      diameterTop: 0.26,
+      diameterBottom: 0.62,
+      tessellation: 9,
     }, scene);
     sources.trunk.material = materials.bark;
     sources.trunk.position.y = -1000;
 
     sources.crown = BABYLON.MeshBuilder.CreateSphere("sourceCrown", {
-      diameter: 2.7,
-      segments: 8,
+      diameter: 2.9,
+      segments: 12,
     }, scene);
     sources.crown.material = materials.leaves;
     sources.crown.position.y = -1000;
 
+    sources.bush = BABYLON.MeshBuilder.CreateSphere("sourceBush", {
+      diameter: 1.5,
+      segments: 10,
+    }, scene);
+    sources.bush.material = materials.leaves;
+    sources.bush.position.y = -1000;
+
     sources.rock = BABYLON.MeshBuilder.CreateSphere("sourceRock", {
       diameter: 1,
-      segments: 7,
+      segments: 10,
     }, scene);
     sources.rock.material = materials.rock;
     sources.rock.position.y = -1000;
@@ -395,7 +489,7 @@
   }
 
   class World {
-    constructor(scene, mode, options, seed, materials, sources) {
+    constructor(scene, mode, options, seed, materials, sources, shadowGenerator) {
       this.scene = scene;
       this.mode = mode;
       this.options = options;
@@ -405,6 +499,7 @@
       this.detailNoise = new PerlinNoise(this.seedNumber ^ 0xa5a5a5a5);
       this.materials = materials;
       this.sources = sources;
+      this.shadowGenerator = shadowGenerator;
       this.chunks = new Map();
       this.renderRadius = sizeSettings[options.worldSize].renderRadius;
       this.propMultiplier = sizeSettings[options.worldSize].propMultiplier;
@@ -416,12 +511,33 @@
       const water = BABYLON.MeshBuilder.CreateGround("water", {
         width: CHUNK_SIZE * (this.renderRadius * 2 + 4),
         height: CHUNK_SIZE * (this.renderRadius * 2 + 4),
-        subdivisions: 1,
+        subdivisions: 72,
+        updatable: true,
       }, this.scene);
       water.position.y = WATER_LEVEL;
       water.material = this.materials.water;
       water.isPickable = false;
+      this.waterBasePositions = [...water.getVerticesData(BABYLON.VertexBuffer.PositionKind)];
       return water;
+    }
+
+    updateWater(time) {
+      if (!this.waterBasePositions) return;
+      const positions = this.water.getVerticesData(BABYLON.VertexBuffer.PositionKind);
+      for (let i = 0; i < positions.length; i += 3) {
+        const localX = this.waterBasePositions[i];
+        const localZ = this.waterBasePositions[i + 2];
+        const worldX = this.water.position.x + localX;
+        const worldZ = this.water.position.z + localZ;
+        positions[i + 1] =
+          Math.sin(worldX * 0.08 + time * 0.9) * 0.07 +
+          Math.sin(worldZ * 0.12 + time * 1.35) * 0.05 +
+          Math.sin((worldX + worldZ) * 0.035 + time * 0.55) * 0.08;
+      }
+      this.water.setVerticesData(BABYLON.VertexBuffer.PositionKind, positions);
+      const normals = [];
+      BABYLON.VertexData.ComputeNormals(positions, this.water.getIndices(), normals);
+      this.water.setVerticesData(BABYLON.VertexBuffer.NormalKind, normals);
     }
 
     chunkKey(cx, cz) {
@@ -520,7 +636,7 @@
     }
 
     createChunk(cx, cz, lod) {
-      const subdivisions = lod === "near" ? 40 : 18;
+      const subdivisions = lod === "near" ? 56 : 24;
       const mesh = BABYLON.MeshBuilder.CreateGround(`chunk_${cx}_${cz}`, {
         width: CHUNK_SIZE,
         height: CHUNK_SIZE,
@@ -531,7 +647,6 @@
       mesh.position.z = cz * CHUNK_SIZE + CHUNK_SIZE / 2;
       mesh.material = this.materials.terrain;
       mesh.receiveShadows = true;
-      mesh.occlusionType = BABYLON.AbstractMesh.OCCLUSION_TYPE_OPTIMISTIC;
 
       const positions = mesh.getVerticesData(BABYLON.VertexBuffer.PositionKind);
       const colors = [];
@@ -540,7 +655,7 @@
         const worldZ = mesh.position.z + positions[i + 2];
         const height = this.heightAt(worldX, worldZ);
         positions[i + 1] = height;
-        const terrainColor = this.colorForHeight(height);
+        const terrainColor = this.colorForPoint(worldX, worldZ, height);
         colors.push(terrainColor.r, terrainColor.g, terrainColor.b, terrainColor.a);
       }
 
@@ -561,46 +676,90 @@
       return { cx, cz, lod, mesh, objects };
     }
 
-    colorForHeight(height) {
+    colorForPoint(x, z, height) {
       const terrain = this.mode.terrain;
+      const slope = this.slopeAt(x, z);
+      const moisture = (this.noise.fractal((x + 820) / 130, (z - 420) / 130, 3, 2, 0.52) + 1) * 0.5;
+      const fine = this.detailNoise.fractal(x / 16, z / 16, 2, 2, 0.55) * 0.045;
+      let color;
       if (height < WATER_LEVEL + 0.4) {
-        return mixColor(terrain.shore, terrain.base, 0.18);
+        color = mixColor([0.62, 0.52, 0.36], terrain.shore, 0.42);
+      } else if (slope > 3.1) {
+        color = mixColor(terrain.high, [0.34, 0.34, 0.32], clamp((slope - 3.1) / 3.2));
+      } else if (height > 29) {
+        color = mixColor(terrain.high, terrain.peak, clamp((height - 29) / 16));
+      } else if (height > 15) {
+        color = mixColor(terrain.base, terrain.high, clamp((height - 15) / 13));
+      } else {
+        const lush = [
+          clamp(terrain.base[0] - 0.06),
+          clamp(terrain.base[1] + 0.12),
+          clamp(terrain.base[2] - 0.04),
+        ];
+        color = mixColor(terrain.shore, lush, clamp((height - WATER_LEVEL) / 9 + moisture * 0.18));
       }
-      if (height > 25) {
-        return mixColor(terrain.high, terrain.peak, Math.min(1, (height - 25) / 18));
-      }
-      if (height > 14) {
-        return mixColor(terrain.base, terrain.high, Math.min(1, (height - 14) / 12));
-      }
-      return mixColor(terrain.shore, terrain.base, Math.min(1, Math.max(0, (height - WATER_LEVEL) / 8)));
+      color.r = clamp(color.r + fine);
+      color.g = clamp(color.g + fine);
+      color.b = clamp(color.b + fine * 0.55);
+      return color;
     }
 
     populateNature(cx, cz, objects) {
       const random = chunkRandom(this.seed, cx, cz, 10);
       const density = this.mode.propDensity * this.propMultiplier;
-      const grassCount = Math.floor(38 * density);
-      const treeCount = Math.floor(9 * density);
-      const rockCount = Math.floor(7 * density);
+      const grassCount = Math.floor(56 * density);
+      const treeCount = Math.floor(12 * density);
+      const rockCount = Math.floor(9 * density);
+      const bushCount = Math.floor(8 * density);
       this.spawnRepeated(cx, cz, grassCount, random, (x, z, height, slope, scale) => {
         if (height < WATER_LEVEL + 0.18 || slope > 4.2) return;
         const grass = this.sources.grass.createInstance("grass");
-        grass.position.set(x, height + 0.52, z);
-        grass.rotation.y = random() * Math.PI * 2;
-        grass.scaling.set(0.6 + scale * 0.7, 0.58 + scale * 0.9, 0.6 + scale * 0.7);
-        objects.push(grass);
+        const rotation = random() * Math.PI * 2;
+        grass.position.set(x, height + 0.52 * scale, z);
+        grass.rotation.y = rotation;
+        grass.scaling.set(0.45 + scale * 0.42, 0.5 + scale * 0.58, 0.45 + scale * 0.42);
+        const cross = this.sources.grassCross.createInstance("grassCross");
+        cross.position.copyFrom(grass.position);
+        cross.rotation.y = rotation + Math.PI / 2;
+        cross.scaling.copyFrom(grass.scaling);
+        objects.push(grass, cross);
+      });
+
+      this.spawnRepeated(cx, cz, bushCount, random, (x, z, height, slope, scale) => {
+        if (height < WATER_LEVEL + 0.8 || slope > 3.1 || random() < 0.34) return;
+        const bush = this.sources.bush.createInstance("bush");
+        bush.position.set(x, height + 0.58 * scale, z);
+        bush.rotation.y = random() * Math.PI * 2;
+        bush.scaling.set(0.72 * scale, 0.34 * scale, 0.64 * scale);
+        objects.push(bush);
+        this.addShadowCaster(bush);
       });
 
       if (this.mode.structures !== "space") {
         this.spawnRepeated(cx, cz, treeCount, random, (x, z, height, slope, scale) => {
           if (height < WATER_LEVEL + 1.1 || slope > 2.9) return;
           const trunk = this.sources.trunk.createInstance("trunk");
-          trunk.position.set(x, height + 1.7 * scale, z);
-          trunk.rotation.y = random() * Math.PI * 2;
-          trunk.scaling.set(0.75 * scale, scale, 0.75 * scale);
-          const crown = this.sources.crown.createInstance("crown");
-          crown.position.set(x, height + 3.4 * scale, z);
-          crown.scaling.set(0.82 * scale, 0.74 * scale, 0.82 * scale);
-          objects.push(trunk, crown);
+          const rotation = random() * Math.PI * 2;
+          trunk.position.set(x, height + 2.55 * scale, z);
+          trunk.rotation.set(random() * 0.04, rotation, random() * 0.04);
+          trunk.scaling.set(0.68 * scale, scale * 0.96, 0.68 * scale);
+          objects.push(trunk);
+          this.addShadowCaster(trunk);
+
+          const crownOffsets = [
+            [0, 0, 0, 1.0],
+            [0.72, -0.12, 0.25, 0.72],
+            [-0.68, -0.18, -0.18, 0.66],
+            [0.16, 0.42, -0.52, 0.62],
+          ];
+          crownOffsets.forEach(([ox, oy, oz, size]) => {
+            const crown = this.sources.crown.createInstance("crown");
+            crown.position.set(x + ox * scale, height + (5.15 + oy) * scale, z + oz * scale);
+            crown.rotation.set(random() * 0.25, rotation + random() * 0.8, random() * 0.25);
+            crown.scaling.set((0.86 + random() * 0.16) * size * scale, (0.5 + random() * 0.12) * size * scale, (0.76 + random() * 0.16) * size * scale);
+            objects.push(crown);
+            this.addShadowCaster(crown);
+          });
         });
       }
 
@@ -609,9 +768,16 @@
         const rock = this.sources.rock.createInstance("rock");
         rock.position.set(x, height + 0.32 * scale, z);
         rock.rotation.set(random() * 0.5, random() * Math.PI * 2, random() * 0.5);
-        rock.scaling.set(0.8 * scale, 0.38 * scale, 0.62 * scale);
+        rock.scaling.set(0.95 * scale, 0.38 * scale, 0.72 * scale);
         objects.push(rock);
+        this.addShadowCaster(rock);
       });
+    }
+
+    addShadowCaster(mesh) {
+      if (this.shadowGenerator) {
+        this.shadowGenerator.addShadowCaster(mesh);
+      }
     }
 
     spawnRepeated(cx, cz, count, random, spawn) {
@@ -657,7 +823,6 @@
       road.position.set(x, this.heightAt(x, z) + 0.08, z);
       road.rotation.y = random() > 0.5 ? 0 : Math.PI / 2;
       road.material = this.materials.structure;
-      road.occlusionType = BABYLON.AbstractMesh.OCCLUSION_TYPE_OPTIMISTIC;
       objects.push(road);
     }
 
@@ -737,7 +902,6 @@
         }, this.scene);
         building.position.set(x + random() * 18 - 9, height + buildingHeight / 2, z + random() * 18 - 9);
         building.material = this.materials.structure;
-        building.occlusionType = BABYLON.AbstractMesh.OCCLUSION_TYPE_OPTIMISTIC;
         objects.push(building);
       }
     }
@@ -863,21 +1027,24 @@
   }
 
   function createClouds(scene) {
-    const cloudMaterial = new BABYLON.StandardMaterial("cloudMaterial", scene);
-    cloudMaterial.diffuseColor = new BABYLON.Color3(1, 1, 1);
-    cloudMaterial.emissiveColor = new BABYLON.Color3(0.2, 0.23, 0.24);
-    cloudMaterial.alpha = 0.42;
+    const cloudMaterial = createSoftCloudMaterial(scene);
     const clouds = [];
-    for (let i = 0; i < 28; i += 1) {
-      const cloud = BABYLON.MeshBuilder.CreateSphere(`cloud_${i}`, {
-        diameter: 1,
-        segments: 8,
-      }, scene);
-      cloud.position.set((Math.random() - 0.5) * 520, 58 + Math.random() * 36, (Math.random() - 0.5) * 520);
-      cloud.scaling.set(10 + Math.random() * 20, 1.4 + Math.random() * 2.2, 4 + Math.random() * 9);
-      cloud.material = cloudMaterial;
-      cloud.isPickable = false;
-      clouds.push(cloud);
+    for (let i = 0; i < 18; i += 1) {
+      const root = new BABYLON.TransformNode(`cloud_${i}`, scene);
+      root.position.set((Math.random() - 0.5) * 560, 68 + Math.random() * 34, (Math.random() - 0.5) * 560);
+      const puffs = 4 + Math.floor(Math.random() * 4);
+      for (let j = 0; j < puffs; j += 1) {
+        const puff = BABYLON.MeshBuilder.CreateSphere(`cloudPuff_${i}_${j}`, {
+          diameter: 1,
+          segments: 10,
+        }, scene);
+        puff.position.set((Math.random() - 0.5) * 28, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 10);
+        puff.scaling.set(8 + Math.random() * 13, 1.6 + Math.random() * 2.8, 4 + Math.random() * 8);
+        puff.material = cloudMaterial;
+        puff.parent = root;
+        puff.isPickable = false;
+      }
+      clouds.push(root);
     }
     return clouds;
   }
@@ -895,9 +1062,10 @@
   function updateLighting(scene, sun, hemi, mode, timeOfDay) {
     const angle = timeOfDay * Math.PI * 2;
     const sunHeight = Math.sin(angle) * 0.5 + 0.5;
-    sun.direction = new BABYLON.Vector3(Math.cos(angle), -0.35 - sunHeight, Math.sin(angle));
-    sun.intensity = 0.18 + sunHeight * 1.02;
-    hemi.intensity = 0.24 + sunHeight * 0.56;
+    sun.direction = new BABYLON.Vector3(Math.cos(angle) * 0.72, -0.32 - sunHeight * 0.82, Math.sin(angle) * 0.48);
+    sun.intensity = 0.24 + sunHeight * 1.18;
+    hemi.intensity = 0.28 + sunHeight * 0.42;
+    hemi.groundColor = new BABYLON.Color3(0.18, 0.22, 0.16);
     const baseSky = makeColor(mode.sky);
     const night = new BABYLON.Color3(0.03, 0.05, 0.09);
     scene.clearColor = BABYLON.Color4.FromColor3(BABYLON.Color3.Lerp(night, baseSky, 0.32 + sunHeight * 0.68), 1);
@@ -965,9 +1133,15 @@
     const { engine, renderer } = await createEngine();
     const scene = new BABYLON.Scene(engine);
     scene.fogMode = BABYLON.Scene.FOGMODE_EXP2;
-    scene.fogDensity = 0.0025;
+    scene.fogDensity = 0.0018;
     scene.skipPointerMovePicking = true;
     scene.blockMaterialDirtyMechanism = true;
+    if (scene.imageProcessingConfiguration) {
+      scene.imageProcessingConfiguration.toneMappingEnabled = true;
+      scene.imageProcessingConfiguration.toneMappingType = BABYLON.ImageProcessingConfiguration.TONEMAPPING_ACES;
+      scene.imageProcessingConfiguration.exposure = 1.12;
+      scene.imageProcessingConfiguration.contrast = 1.18;
+    }
 
     const camera = new BABYLON.FreeCamera("camera", new BABYLON.Vector3(0, 20, -18), scene);
     camera.minZ = 0.08;
@@ -976,13 +1150,21 @@
     scene.activeCamera = camera;
 
     const sun = new BABYLON.DirectionalLight("sun", new BABYLON.Vector3(-0.4, -1, -0.2), scene);
+    sun.shadowMinZ = 1;
+    sun.shadowMaxZ = 180;
     const hemi = new BABYLON.HemisphericLight("hemi", new BABYLON.Vector3(0, 1, 0), scene);
+    const shadowGenerator = new BABYLON.ShadowGenerator(2048, sun);
+    shadowGenerator.useBlurExponentialShadowMap = true;
+    shadowGenerator.blurKernel = 28;
+    shadowGenerator.depthScale = 60;
     const materials = createMaterials(scene, selectedMode);
     const sources = createSourceMeshes(scene, materials);
-    const world = new World(scene, selectedMode, options, seed, materials, sources);
+    const world = new World(scene, selectedMode, options, seed, materials, sources, shadowGenerator);
     const player = new PlayerController(scene, camera, world, options, world.findSpawnPoint());
+    const skyDome = createSkyDome(scene, selectedMode);
     const clouds = createClouds(scene);
     let timeOfDay = 0.18;
+    let elapsedTime = 0;
     let minimapTimer = 0;
 
     hudMode.textContent = selectedMode.name;
@@ -990,8 +1172,11 @@
 
     engine.runRenderLoop(() => {
       const deltaSeconds = Math.min(0.045, engine.getDeltaTime() / 1000);
+      elapsedTime += deltaSeconds;
       player.update(deltaSeconds);
       world.update(player.position);
+      world.updateWater(elapsedTime);
+      skyDome.position.copyFrom(player.position);
       updateClouds(clouds, player.position, deltaSeconds);
       timeOfDay = (timeOfDay + deltaSeconds * 0.008) % 1;
       updateLighting(scene, sun, hemi, selectedMode, timeOfDay);
