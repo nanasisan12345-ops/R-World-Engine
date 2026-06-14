@@ -1,0 +1,374 @@
+:root {
+  color-scheme: dark;
+  --ink: #edf7f5;
+  --muted: #9db3b5;
+  --panel: rgba(11, 18, 22, 0.76);
+  --panel-strong: rgba(9, 14, 18, 0.92);
+  --line: rgba(255, 255, 255, 0.16);
+  --green: #55d685;
+  --cyan: #57c7ff;
+  --amber: #ffc65c;
+  --red: #ff6b6b;
+  --shadow: rgba(0, 0, 0, 0.42);
+  font-family:
+    "Segoe UI",
+    "Yu Gothic UI",
+    "Meiryo",
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #080d10;
+  color: var(--ink);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+#renderCanvas {
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+
+.hud {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  right: 14px;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.hud__brand,
+.hud__stats,
+.minimapPanel {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 16px 34px var(--shadow);
+  backdrop-filter: blur(14px);
+}
+
+.hud__brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 40px;
+  padding: 0 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  border-radius: 8px;
+}
+
+.hud__mark {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: conic-gradient(from 120deg, var(--cyan), var(--green), var(--amber), var(--cyan));
+  box-shadow: 0 0 22px rgba(87, 199, 255, 0.58);
+}
+
+.hud__stats {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.hud__stats span {
+  min-width: max-content;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.minimapPanel {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  z-index: 5;
+  width: 198px;
+  height: 198px;
+  padding: 8px;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+#minimap {
+  width: 180px;
+  height: 180px;
+  display: block;
+  border-radius: 5px;
+  background: rgba(5, 8, 10, 0.82);
+}
+
+.reticle {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  z-index: 4;
+  width: 14px;
+  height: 14px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.68;
+}
+
+.reticle::before,
+.reticle::after {
+  position: absolute;
+  content: "";
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.reticle::before {
+  left: 6px;
+  top: 0;
+  width: 2px;
+  height: 14px;
+}
+
+.reticle::after {
+  left: 0;
+  top: 6px;
+  width: 14px;
+  height: 2px;
+}
+
+.titleScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 56px 24px 40px;
+  overflow-y: auto;
+  background:
+    linear-gradient(rgba(5, 9, 12, 0.3), rgba(5, 9, 12, 0.74)),
+    radial-gradient(circle at 18% 24%, rgba(85, 214, 133, 0.18), transparent 34%),
+    radial-gradient(circle at 82% 30%, rgba(87, 199, 255, 0.16), transparent 32%),
+    #081014;
+}
+
+.titleScreen.is-hidden {
+  display: none;
+}
+
+.titleScreen__backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(120deg, transparent 0 42%, rgba(255, 198, 92, 0.08) 42% 43%, transparent 43%),
+    linear-gradient(165deg, transparent 0 58%, rgba(85, 214, 133, 0.1) 58% 59%, transparent 59%);
+  opacity: 0.7;
+}
+
+.titleScreen__content {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, 100%);
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: var(--green);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+h1 {
+  margin: 0 0 28px;
+  font-size: clamp(2.8rem, 7vw, 5.8rem);
+  line-height: 0.95;
+  letter-spacing: 0;
+}
+
+h2 {
+  margin: 0 0 14px;
+  font-size: 1rem;
+  letter-spacing: 0;
+  color: #dff5f0;
+}
+
+.setupGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.55fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.setupBlock {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-strong);
+  box-shadow: 0 22px 60px var(--shadow);
+  padding: 16px;
+  backdrop-filter: blur(18px);
+}
+
+.modeList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.modeCard {
+  min-height: 118px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 8px;
+  padding: 13px;
+  text-align: left;
+  color: var(--ink);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.025)),
+    var(--mode-color);
+  cursor: pointer;
+  transition:
+    border-color 140ms ease,
+    transform 140ms ease,
+    background 140ms ease;
+}
+
+.modeCard:hover,
+.modeCard.is-selected {
+  border-color: rgba(255, 255, 255, 0.48);
+  transform: translateY(-1px);
+}
+
+.modeCard__name {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.modeCard__label {
+  display: block;
+  margin-top: 7px;
+  color: rgba(237, 247, 245, 0.76);
+  font-size: 0.9rem;
+}
+
+.modeCard__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 12px;
+}
+
+.modeCard__chips span {
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: rgba(237, 247, 245, 0.82);
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 0.76rem;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+  color: var(--muted);
+}
+
+.field select,
+.field input {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 6px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.08);
+  padding: 0 10px;
+  outline: none;
+}
+
+.buttonRow {
+  display: grid;
+  grid-template-columns: 0.7fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.button {
+  min-height: 44px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.button--primary {
+  background: linear-gradient(135deg, #45b874, #46a7df);
+  font-weight: 800;
+}
+
+.button--secondary {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@media (max-width: 900px) {
+  .setupGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .modeList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hud {
+    display: grid;
+    left: 10px;
+    right: 10px;
+  }
+
+  .hud__stats {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .titleScreen {
+    padding: 28px 12px;
+  }
+
+  .modeList {
+    grid-template-columns: 1fr;
+  }
+
+  .modeCard {
+    min-height: 96px;
+  }
+
+  .minimapPanel {
+    width: 150px;
+    height: 150px;
+  }
+
+  #minimap {
+    width: 132px;
+    height: 132px;
+  }
+}

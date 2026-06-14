@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>R-World Engine</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <canvas id="renderCanvas" aria-label="R-World Engine viewport"></canvas>
+
+    <div class="reticle" aria-hidden="true"></div>
+
+    <header class="hud" aria-live="polite">
+      <div class="hud__brand">
+        <span class="hud__mark"></span>
+        <span>R-World Engine</span>
+      </div>
+      <div class="hud__stats">
+        <span id="hudMode">Natural Explorer</span>
+        <span id="hudRenderer">Renderer</span>
+        <span id="hudFps">0 FPS</span>
+        <span id="hudCoords">X 0 / Y 0 / Z 0</span>
+        <span id="hudChunks">Chunks 0</span>
+      </div>
+    </header>
+
+    <aside class="minimapPanel" aria-label="Minimap">
+      <canvas id="minimap" width="180" height="180"></canvas>
+    </aside>
+
+    <section id="titleScreen" class="titleScreen">
+      <div class="titleScreen__backdrop"></div>
+      <div class="titleScreen__content">
+        <p class="eyebrow">Create Worlds. Explore Worlds. Live in Worlds.</p>
+        <h1>R-World Engine</h1>
+
+        <div class="setupGrid">
+          <div class="setupBlock setupBlock--modes">
+            <h2>Game Mode</h2>
+            <div id="modeList" class="modeList"></div>
+          </div>
+
+          <div class="setupBlock">
+            <h2>World</h2>
+            <label class="field">
+              <span>Size</span>
+              <select id="worldSize">
+                <option value="small">小</option>
+                <option value="medium" selected>中</option>
+                <option value="large">大</option>
+                <option value="infinite">無限生成</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Difficulty</span>
+              <select id="difficulty">
+                <option value="relaxed">のんびり</option>
+                <option value="normal" selected>普通</option>
+                <option value="survival">サバイバル</option>
+                <option value="hardcore">ハードコア</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>View</span>
+              <select id="viewMode">
+                <option value="first" selected>一人称</option>
+                <option value="third">三人称</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Seed</span>
+              <input id="seedInput" type="text" maxlength="24" />
+            </label>
+            <div class="buttonRow">
+              <button id="randomSeed" type="button" class="button button--secondary">Seed</button>
+              <button id="startButton" type="button" class="button button--primary">Start</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script src="https://cdn.babylonjs.com/babylon.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>
